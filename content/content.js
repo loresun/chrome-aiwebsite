@@ -175,24 +175,32 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     // 填充内容
     await fillInput(inputElement, question, config.inputMethod);
     
-    // 等待一段时间，让UI响应
-    await sleep(500);
+    // 等待较长时间，让 UI 响应并启用发送按钮
+    // 某些平台（如 Grok）需要检测输入内容后才会启用按钮
+    await sleep(1000);
     
-    // 查找并点击发送按钮
-    const sendButton = findElement(config.sendButtonSelectors);
-    if (sendButton) {
-      console.log('[AI聚合助手] 找到发送按钮:', sendButton);
+    // 查找发送按钮
+    let sendButton = findElement(config.sendButtonSelectors);
+    
+    // 如果按钮存在但是 disabled，等待它变为可用
+    if (sendButton && sendButton.disabled) {
+      console.log('[AI聚合助手] 发送按钮当前 disabled，等待启用...');
+      sendButton = await waitForButtonEnabled(config.sendButtonSelectors, 5000);
+    }
+    
+    if (sendButton && !sendButton.disabled) {
+      console.log('[AI聚合助手] 找到可用的发送按钮:', sendButton);
       
-      // 确保按钮可点击
-      await sleep(300);
+      // 再等待一小段时间确保稳定
+      await sleep(200);
       
-      // 点击发送
+      // 点击发送（只使用一种方式，避免重复发送）
       clickButton(sendButton);
       
       return { success: true, message: '已填充并发送' };
     } else {
-      // 尝试通过按 Enter 发送
-      console.log('[AI聚合助手] 未找到发送按钮，尝试按 Enter 发送');
+      // 按钮不可用或不存在，尝试通过按 Enter 发送
+      console.log('[AI聚合助手] 发送按钮不可用或未找到，尝试按 Enter 发送');
       simulateEnter(inputElement);
       
       return { success: true, message: '已填充，尝试通过 Enter 发送' };
@@ -274,6 +282,38 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
         
         if (Date.now() - startTime > timeout) {
           reject(new Error('等待输入框超时'));
+          return;
+        }
+        
+        setTimeout(check, 200);
+      };
+      
+      check();
+    });
+  }
+  
+  /**
+   * 等待按钮变为可用（非 disabled）
+   * @param {string[]} selectors - 选择器数组
+   * @param {number} timeout - 超时时间（毫秒）
+   * @returns {Promise<Element|null>} 可用的按钮元素，或超时返回 null
+   */
+  function waitForButtonEnabled(selectors, timeout = 5000) {
+    return new Promise((resolve) => {
+      const startTime = Date.now();
+      
+      const check = () => {
+        const button = findElement(selectors);
+        // 按钮存在且不是 disabled
+        if (button && !button.disabled) {
+          console.log('[AI聚合助手] 发送按钮已启用');
+          resolve(button);
+          return;
+        }
+        
+        if (Date.now() - startTime > timeout) {
+          console.log('[AI聚合助手] 等待按钮启用超时');
+          resolve(null); // 超时返回 null，不抛出错误
           return;
         }
         
@@ -405,22 +445,23 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
    * @param {Element} button - 按钮元素
    */
   function clickButton(button) {
-    // 确保按钮可见和可点击
+    // 确保按钮可见
     button.scrollIntoView({ behavior: 'smooth', block: 'center' });
     
-    // 模拟点击
-    const clickEvent = new MouseEvent('click', {
-      view: window,
-      bubbles: true,
-      cancelable: true
-    });
-    button.dispatchEvent(clickEvent);
-    
-    // 有些按钮需要直接调用 click
+    // 只使用一种方式点击，避免重复触发
+    // 优先使用原生 click() 方法
     try {
       button.click();
+      console.log('[AI聚合助手] 已点击发送按钮');
     } catch (e) {
-      // 忽略错误
+      // 如果 click() 失败，使用 MouseEvent
+      console.log('[AI聚合助手] 原生 click 失败，使用 MouseEvent');
+      const clickEvent = new MouseEvent('click', {
+        view: window,
+        bubbles: true,
+        cancelable: true
+      });
+      button.dispatchEvent(clickEvent);
     }
   }
   
