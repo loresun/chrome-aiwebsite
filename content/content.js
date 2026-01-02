@@ -144,49 +144,52 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     },
     
     kimi: {
-      // Kimi 输入框
+      // Kimi 输入框 - 使用 Lexical 编辑器
       inputSelectors: [
-        'div[contenteditable="true"]',
-        'textarea[placeholder*="输入"]',
-        'div.editor-container div[contenteditable]',
-        'textarea'
+        'div.chat-input-editor[contenteditable="true"]',
+        'div[data-lexical-editor="true"][contenteditable="true"]',
+        'div[contenteditable="true"]'
       ],
+      // 发送按钮
       sendButtonSelectors: [
-        'button[aria-label*="发送"]',
-        'button[type="submit"]',
-        'div[role="button"]'
+        'div.send-button-container:not(.disabled) div.send-button',
+        'div.send-button',
+        'div[class*="send-button"]'
       ],
-      inputMethod: 'contenteditable'
+      inputMethod: 'lexical'
     },
     
     doubao: {
-      // 豆包输入框
+      // 豆包输入框 - 使用 textarea
       inputSelectors: [
-        'textarea[placeholder*="输入"]',
-        'div[contenteditable="true"]',
+        'textarea[data-testid="chat_input_input"]',
+        'textarea.semi-input-textarea',
+        'textarea[placeholder*="发消息"]',
         'textarea'
       ],
+      // 发送按钮
       sendButtonSelectors: [
-        'button[aria-label*="发送"]',
-        'button[type="submit"]',
-        'div[role="button"]'
+        'button#flow-end-msg-send',
+        'button[data-testid="chat_input_send_button"]',
+        'button[data-dbx-name="button"]:has(svg)'
       ],
-      inputMethod: 'auto'
+      inputMethod: 'value'
     },
     
     yuanbao: {
-      // 元宝（腾讯）输入框
+      // 元宝（腾讯）输入框 - 使用 Quill 编辑器
       inputSelectors: [
-        'textarea[placeholder*="输入"]',
-        'div[contenteditable="true"]',
-        'textarea'
+        'div.ql-editor[contenteditable="true"]',
+        'div.chat-input-editor[contenteditable="true"]',
+        'div[contenteditable="true"]'
       ],
+      // 发送按钮
       sendButtonSelectors: [
-        'button[aria-label*="发送"]',
-        'button[type="submit"]',
-        'div[role="button"]'
+        'a#yuanbao-send-btn',
+        'a[class*="send-btn"]',
+        'a.style__send-btn___RwTm5'
       ],
-      inputMethod: 'auto'
+      inputMethod: 'contenteditable'
     }
   };
   
