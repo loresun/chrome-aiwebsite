@@ -38,6 +38,27 @@ const AI_PLATFORMS = {
     name: 'Perplexity',
     url: 'https://www.perplexity.ai/',
     alternativeUrls: []
+  },
+  // 国内 AI 平台
+  deepseek: {
+    name: 'DeepSeek',
+    url: 'https://chat.deepseek.com/',
+    alternativeUrls: []
+  },
+  kimi: {
+    name: 'Kimi',
+    url: 'https://www.kimi.com/',
+    alternativeUrls: ['https://kimi.moonshot.cn/']
+  },
+  doubao: {
+    name: '豆包',
+    url: 'https://www.doubao.com/chat/',
+    alternativeUrls: []
+  },
+  yuanbao: {
+    name: '元宝',
+    url: 'https://yuanbao.tencent.com/chat/',
+    alternativeUrls: []
   }
 };
 

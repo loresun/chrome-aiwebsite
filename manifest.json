@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AI 多模型聚合助手",
-  "version": "1.0.1",
-  "description": "一键向多个AI平台（ChatGPT、Gemini、Claude、Grok、Perplexity）同时发送问题",
+  "version": "1.1.0",
+  "description": "一键向多个AI平台（ChatGPT、Gemini、Claude、Grok、Perplexity、DeepSeek、Kimi、豆包、元宝）同时发送问题",
   "author": "AI Assistant",
   "icons": {
     "16": "assets/icon16.png",
@@ -33,7 +33,12 @@
     "https://grok.x.ai/*",
     "https://x.com/i/grok*",
     "https://www.perplexity.ai/*",
-    "https://perplexity.ai/*"
+    "https://perplexity.ai/*",
+    "https://chat.deepseek.com/*",
+    "https://www.kimi.com/*",
+    "https://kimi.moonshot.cn/*",
+    "https://www.doubao.com/*",
+    "https://yuanbao.tencent.com/*"
   ],
   "background": {
     "service_worker": "background/background.js"
@@ -49,7 +54,12 @@
         "https://grok.x.ai/*",
         "https://x.com/i/grok*",
         "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*"
+        "https://perplexity.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://www.kimi.com/*",
+        "https://kimi.moonshot.cn/*",
+        "https://www.doubao.com/*",
+        "https://yuanbao.tencent.com/*"
       ],
       "js": [
         "content/content.js"

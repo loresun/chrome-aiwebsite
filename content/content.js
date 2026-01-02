@@ -119,6 +119,73 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
       inputMethod: 'lexical',
       // 强制使用 Enter 键发送
       useEnterToSend: true
+    },
+    
+    // ============================================
+    // 国内 AI 平台
+    // ============================================
+    
+    deepseek: {
+      // DeepSeek 输入框
+      inputSelectors: [
+        'textarea#chat-input',
+        'textarea[placeholder*="输入"]',
+        'textarea[placeholder*="发送"]',
+        'div[contenteditable="true"]',
+        'textarea'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label*="发送"]',
+        'button[type="submit"]',
+        'div[role="button"]'
+      ],
+      inputMethod: 'auto'
+    },
+    
+    kimi: {
+      // Kimi 输入框
+      inputSelectors: [
+        'div[contenteditable="true"]',
+        'textarea[placeholder*="输入"]',
+        'div.editor-container div[contenteditable]',
+        'textarea'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label*="发送"]',
+        'button[type="submit"]',
+        'div[role="button"]'
+      ],
+      inputMethod: 'contenteditable'
+    },
+    
+    doubao: {
+      // 豆包输入框
+      inputSelectors: [
+        'textarea[placeholder*="输入"]',
+        'div[contenteditable="true"]',
+        'textarea'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label*="发送"]',
+        'button[type="submit"]',
+        'div[role="button"]'
+      ],
+      inputMethod: 'auto'
+    },
+    
+    yuanbao: {
+      // 元宝（腾讯）输入框
+      inputSelectors: [
+        'textarea[placeholder*="输入"]',
+        'div[contenteditable="true"]',
+        'textarea'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label*="发送"]',
+        'button[type="submit"]',
+        'div[role="button"]'
+      ],
+      inputMethod: 'auto'
     }
   };
   
@@ -232,6 +299,14 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
       return 'grok';
     } else if (hostname.includes('perplexity.ai')) {
       return 'perplexity';
+    } else if (hostname.includes('deepseek.com')) {
+      return 'deepseek';
+    } else if (hostname.includes('kimi.com') || hostname.includes('kimi.moonshot.cn')) {
+      return 'kimi';
+    } else if (hostname.includes('doubao.com')) {
+      return 'doubao';
+    } else if (hostname.includes('yuanbao.tencent.com')) {
+      return 'yuanbao';
     }
     
     return 'unknown';
