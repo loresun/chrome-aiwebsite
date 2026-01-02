@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 多模型聚合助手</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <!-- 头部区域 -->
+      <header class="header">
+        <div class="logo">
+          <span class="logo-icon">🤖</span>
+          <h1>AI 聚合助手</h1>
+        </div>
+        <p class="subtitle">一键向多个AI发送问题</p>
+      </header>
+
+      <!-- 输入区域 -->
+      <section class="input-section">
+        <label for="question-input" class="input-label">输入您的问题</label>
+        <textarea
+          id="question-input"
+          class="question-input"
+          placeholder="在这里输入您想问的问题...&#10;例如：请解释一下量子计算的基本原理"
+          rows="4"
+        ></textarea>
+        <div class="char-count"><span id="char-count">0</span> 字符</div>
+      </section>
+
+      <!-- AI平台选择 -->
+      <section class="platforms-section">
+        <h2 class="section-title">选择AI平台</h2>
+        <div class="platforms-grid">
+          <!-- ChatGPT -->
+          <label class="platform-card" data-platform="chatgpt">
+            <input type="checkbox" name="platform" value="chatgpt" checked />
+            <div class="platform-content">
+              <span class="platform-icon">💬</span>
+              <span class="platform-name">ChatGPT</span>
+              <span class="platform-status" id="status-chatgpt"></span>
+            </div>
+          </label>
+
+          <!-- Gemini -->
+          <label class="platform-card" data-platform="gemini">
+            <input type="checkbox" name="platform" value="gemini" checked />
+            <div class="platform-content">
+              <span class="platform-icon">✨</span>
+              <span class="platform-name">Gemini</span>
+              <span class="platform-status" id="status-gemini"></span>
+            </div>
+          </label>
+
+          <!-- Claude -->
+          <label class="platform-card" data-platform="claude">
+            <input type="checkbox" name="platform" value="claude" checked />
+            <div class="platform-content">
+              <span class="platform-icon">🎭</span>
+              <span class="platform-name">Claude</span>
+              <span class="platform-status" id="status-claude"></span>
+            </div>
+          </label>
+
+          <!-- Grok -->
+          <label class="platform-card" data-platform="grok">
+            <input type="checkbox" name="platform" value="grok" checked />
+            <div class="platform-content">
+              <span class="platform-icon">🚀</span>
+              <span class="platform-name">Grok</span>
+              <span class="platform-status" id="status-grok"></span>
+            </div>
+          </label>
+
+          <!-- Perplexity -->
+          <label class="platform-card" data-platform="perplexity">
+            <input type="checkbox" name="platform" value="perplexity" checked />
+            <div class="platform-content">
+              <span class="platform-icon">🔍</span>
+              <span class="platform-name">Perplexity</span>
+              <span class="platform-status" id="status-perplexity"></span>
+            </div>
+          </label>
+        </div>
+
+        <!-- 全选/取消全选 -->
+        <div class="select-all-wrapper">
+          <button id="select-all" class="btn-link">全选</button>
+          <span class="divider">|</span>
+          <button id="select-none" class="btn-link">取消全选</button>
+        </div>
+      </section>
+
+      <!-- 发送按钮 -->
+      <section class="action-section">
+        <button id="send-btn" class="send-btn">
+          <span class="btn-icon">🚀</span>
+          <span class="btn-text">发送到所有AI</span>
+        </button>
+      </section>
+
+      <!-- 状态提示 -->
+      <section class="status-section" id="status-section" style="display: none">
+        <div class="status-message" id="status-message"></div>
+      </section>
+
+      <!-- 底部提示 -->
+      <footer class="footer">
+        <p class="tip">💡 提示：请确保已登录各AI平台</p>
+      </footer>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

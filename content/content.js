@@ -1,0 +1,452 @@
+/**
+ * AI 多模型聚合助手 - 内容脚本
+ * 
+ * 功能：
+ * 1. 注入到各 AI 平台网页
+ * 2. 根据平台自动识别输入框
+ * 3. 填充问题文本
+ * 4. 触发发送
+ * 
+ * 支持的平台：
+ * - ChatGPT (chatgpt.com / chat.openai.com)
+ * - Gemini (gemini.google.com)
+ * - Claude (claude.ai)
+ * - Grok (grok.x.ai / x.com/i/grok)
+ * - Perplexity (perplexity.ai)
+ */
+
+// 防止重复注入
+if (window.__AI_AGGREGATOR_INJECTED__) {
+  console.log('[AI聚合助手] 内容脚本已注入，跳过');
+} else {
+  window.__AI_AGGREGATOR_INJECTED__ = true;
+  
+  console.log('[AI聚合助手] 内容脚本已加载');
+  
+  // ============================================
+  // 平台配置 - 选择器和操作策略
+  // ============================================
+  const PLATFORM_CONFIG = {
+    chatgpt: {
+      // ChatGPT 输入框选择器
+      inputSelectors: [
+        '#prompt-textarea',
+        'textarea[data-id="root"]',
+        'div[contenteditable="true"][data-placeholder]',
+        'textarea[placeholder*="Message"]',
+        'textarea[placeholder*="消息"]'
+      ],
+      // 发送按钮选择器
+      sendButtonSelectors: [
+        'button[data-testid="send-button"]',
+        'button[aria-label="Send prompt"]',
+        'button[aria-label="发送提示"]',
+        'form button[type="submit"]'
+      ],
+      // 输入方式: 'value' | 'innerText' | 'contenteditable'
+      inputMethod: 'auto'
+    },
+    
+    gemini: {
+      inputSelectors: [
+        '.ql-editor',
+        'div[contenteditable="true"]',
+        'textarea[aria-label*="prompt"]',
+        'div.input-area textarea',
+        'rich-textarea div[contenteditable]',
+        'textarea'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label*="Send"]',
+        'button[aria-label*="发送"]',
+        'button[mattooltip*="Send"]',
+        '.send-button',
+        'button.send-btn'
+      ],
+      inputMethod: 'auto'
+    },
+    
+    claude: {
+      inputSelectors: [
+        'div[contenteditable="true"]',
+        'div[enterkeyhint="enter"]',
+        'fieldset div[contenteditable]',
+        'textarea[placeholder*="Reply"]',
+        'div.ProseMirror'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label="Send Message"]',
+        'button[aria-label="发送消息"]',
+        'fieldset button:last-child',
+        'button[type="submit"]'
+      ],
+      inputMethod: 'contenteditable'
+    },
+    
+    grok: {
+      inputSelectors: [
+        'textarea',
+        'div[contenteditable="true"]',
+        'input[type="text"]'
+      ],
+      sendButtonSelectors: [
+        'button[type="submit"]',
+        'button[aria-label*="Send"]',
+        'button[aria-label*="发送"]'
+      ],
+      inputMethod: 'auto'
+    },
+    
+    perplexity: {
+      inputSelectors: [
+        'textarea[placeholder*="Ask"]',
+        'textarea[placeholder*="问"]',
+        'textarea',
+        'div[contenteditable="true"]'
+      ],
+      sendButtonSelectors: [
+        'button[aria-label="Submit"]',
+        'button[aria-label="提交"]',
+        'button[type="submit"]',
+        'button svg[data-icon="arrow-right"]'
+      ],
+      inputMethod: 'auto'
+    }
+  };
+  
+  // ============================================
+  // 消息监听器
+  // ============================================
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.action === 'fillAndSend') {
+      console.log('[AI聚合助手] 收到填充请求:', message.platform);
+      
+      // 异步执行填充和发送
+      fillAndSend(message.question, message.platform)
+        .then(result => {
+          console.log('[AI聚合助手] 填充结果:', result);
+          sendResponse(result);
+        })
+        .catch(error => {
+          console.error('[AI聚合助手] 填充失败:', error);
+          sendResponse({ success: false, error: error.message });
+        });
+      
+      return true; // 异步响应
+    }
+  });
+  
+  /**
+   * 填充问题并发送
+   * @param {string} question - 问题内容
+   * @param {string} platformId - 平台ID
+   * @returns {Promise<Object>} 操作结果
+   */
+  async function fillAndSend(question, platformId) {
+    // 自动检测平台
+    const detectedPlatform = platformId || detectPlatform();
+    console.log('[AI聚合助手] 当前平台:', detectedPlatform);
+    
+    const config = PLATFORM_CONFIG[detectedPlatform];
+    if (!config) {
+      throw new Error(`不支持的平台: ${detectedPlatform}`);
+    }
+    
+    // 等待页面元素加载
+    await waitForElement(config.inputSelectors);
+    
+    // 查找输入框
+    const inputElement = findElement(config.inputSelectors);
+    if (!inputElement) {
+      throw new Error('未找到输入框');
+    }
+    
+    console.log('[AI聚合助手] 找到输入框:', inputElement);
+    
+    // 填充内容
+    await fillInput(inputElement, question, config.inputMethod);
+    
+    // 等待一段时间，让UI响应
+    await sleep(500);
+    
+    // 查找并点击发送按钮
+    const sendButton = findElement(config.sendButtonSelectors);
+    if (sendButton) {
+      console.log('[AI聚合助手] 找到发送按钮:', sendButton);
+      
+      // 确保按钮可点击
+      await sleep(300);
+      
+      // 点击发送
+      clickButton(sendButton);
+      
+      return { success: true, message: '已填充并发送' };
+    } else {
+      // 尝试通过按 Enter 发送
+      console.log('[AI聚合助手] 未找到发送按钮，尝试按 Enter 发送');
+      simulateEnter(inputElement);
+      
+      return { success: true, message: '已填充，尝试通过 Enter 发送' };
+    }
+  }
+  
+  /**
+   * 检测当前平台
+   * @returns {string} 平台ID
+   */
+  function detectPlatform() {
+    const hostname = window.location.hostname;
+    
+    if (hostname.includes('chatgpt.com') || hostname.includes('chat.openai.com')) {
+      return 'chatgpt';
+    } else if (hostname.includes('gemini.google.com')) {
+      return 'gemini';
+    } else if (hostname.includes('claude.ai')) {
+      return 'claude';
+    } else if (hostname.includes('grok.x.ai') || (hostname.includes('x.com') && window.location.pathname.includes('grok'))) {
+      return 'grok';
+    } else if (hostname.includes('perplexity.ai')) {
+      return 'perplexity';
+    }
+    
+    return 'unknown';
+  }
+  
+  /**
+   * 查找元素（尝试多个选择器）
+   * @param {string[]} selectors - 选择器数组
+   * @returns {Element|null} 找到的元素
+   */
+  function findElement(selectors) {
+    for (const selector of selectors) {
+      try {
+        const element = document.querySelector(selector);
+        if (element && isVisible(element)) {
+          return element;
+        }
+      } catch (e) {
+        // 选择器可能无效，继续尝试下一个
+      }
+    }
+    return null;
+  }
+  
+  /**
+   * 检查元素是否可见
+   * @param {Element} element - 元素
+   * @returns {boolean}
+   */
+  function isVisible(element) {
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    const style = window.getComputedStyle(element);
+    return rect.width > 0 && 
+           rect.height > 0 && 
+           style.visibility !== 'hidden' && 
+           style.display !== 'none';
+  }
+  
+  /**
+   * 等待元素出现
+   * @param {string[]} selectors - 选择器数组
+   * @param {number} timeout - 超时时间（毫秒）
+   * @returns {Promise<Element>}
+   */
+  function waitForElement(selectors, timeout = 10000) {
+    return new Promise((resolve, reject) => {
+      const startTime = Date.now();
+      
+      const check = () => {
+        const element = findElement(selectors);
+        if (element) {
+          resolve(element);
+          return;
+        }
+        
+        if (Date.now() - startTime > timeout) {
+          reject(new Error('等待输入框超时'));
+          return;
+        }
+        
+        setTimeout(check, 200);
+      };
+      
+      check();
+    });
+  }
+  
+  /**
+   * 填充输入框内容
+   * @param {Element} element - 输入元素
+   * @param {string} text - 要填充的文本
+   * @param {string} method - 填充方法
+   */
+  async function fillInput(element, text, method = 'auto') {
+    // 聚焦元素
+    element.focus();
+    await sleep(100);
+    
+    // 清空现有内容
+    clearInput(element);
+    await sleep(100);
+    
+    // 根据元素类型选择填充方法
+    if (method === 'auto') {
+      if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+        method = 'value';
+      } else if (element.contentEditable === 'true') {
+        method = 'contenteditable';
+      } else {
+        method = 'value';
+      }
+    }
+    
+    console.log('[AI聚合助手] 使用填充方法:', method);
+    
+    if (method === 'contenteditable') {
+      // 对于 contenteditable 元素
+      element.innerHTML = '';
+      element.textContent = text;
+      
+      // 触发输入事件
+      triggerInputEvents(element);
+      
+      // 有些网站需要设置 data 属性
+      if (element.dataset) {
+        element.dataset.value = text;
+      }
+    } else {
+      // 对于 textarea 和 input
+      // 使用 native 方式设置值
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype,
+        'value'
+      )?.set;
+      
+      if (nativeInputValueSetter) {
+        nativeInputValueSetter.call(element, text);
+      } else {
+        element.value = text;
+      }
+      
+      // 触发输入事件
+      triggerInputEvents(element);
+    }
+    
+    // 确保光标在末尾
+    moveCursorToEnd(element);
+  }
+  
+  /**
+   * 清空输入框
+   * @param {Element} element - 输入元素
+   */
+  function clearInput(element) {
+    if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+      element.value = '';
+    } else {
+      element.innerHTML = '';
+      element.textContent = '';
+    }
+    triggerInputEvents(element);
+  }
+  
+  /**
+   * 触发输入相关事件
+   * @param {Element} element - 元素
+   */
+  function triggerInputEvents(element) {
+    // 触发各种输入事件，确保框架能检测到变化
+    const events = ['input', 'change', 'keyup', 'keydown'];
+    
+    events.forEach(eventType => {
+      const event = new Event(eventType, { bubbles: true, cancelable: true });
+      element.dispatchEvent(event);
+    });
+    
+    // React 特殊处理
+    const inputEvent = new InputEvent('input', {
+      bubbles: true,
+      cancelable: true,
+      inputType: 'insertText',
+      data: element.value || element.textContent
+    });
+    element.dispatchEvent(inputEvent);
+  }
+  
+  /**
+   * 移动光标到末尾
+   * @param {Element} element - 元素
+   */
+  function moveCursorToEnd(element) {
+    if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+      element.selectionStart = element.selectionEnd = element.value.length;
+    } else if (element.contentEditable === 'true') {
+      const range = document.createRange();
+      const selection = window.getSelection();
+      range.selectNodeContents(element);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+  
+  /**
+   * 点击按钮
+   * @param {Element} button - 按钮元素
+   */
+  function clickButton(button) {
+    // 确保按钮可见和可点击
+    button.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    
+    // 模拟点击
+    const clickEvent = new MouseEvent('click', {
+      view: window,
+      bubbles: true,
+      cancelable: true
+    });
+    button.dispatchEvent(clickEvent);
+    
+    // 有些按钮需要直接调用 click
+    try {
+      button.click();
+    } catch (e) {
+      // 忽略错误
+    }
+  }
+  
+  /**
+   * 模拟按 Enter 键
+   * @param {Element} element - 元素
+   */
+  function simulateEnter(element) {
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 13,
+      which: 13,
+      bubbles: true,
+      cancelable: true
+    });
+    element.dispatchEvent(enterEvent);
+    
+    const keyUpEvent = new KeyboardEvent('keyup', {
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 13,
+      which: 13,
+      bubbles: true,
+      cancelable: true
+    });
+    element.dispatchEvent(keyUpEvent);
+  }
+  
+  /**
+   * 延时函数
+   * @param {number} ms - 毫秒数
+   * @returns {Promise<void>}
+   */
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+}
