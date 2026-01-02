@@ -113,13 +113,11 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
         'div[contenteditable="true"][role="textbox"]',
         'textarea[placeholder*="Ask"]'
       ],
-      // 发送按钮 - 提交按钮在语音模式按钮旁边
-      sendButtonSelectors: [
-        'button[aria-label="语音模式"]',
-        'button[type="submit"][aria-label*="Submit"]',
-        'button[type="submit"]'
-      ],
-      inputMethod: 'contenteditable'
+      // Perplexity 没有明显的发送按钮，使用 Enter 键发送
+      sendButtonSelectors: [],
+      inputMethod: 'contenteditable',
+      // 强制使用 Enter 键发送
+      useEnterToSend: true
     }
   };
   
@@ -179,8 +177,17 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     // 某些平台（如 Grok）需要检测输入内容后才会启用按钮
     await sleep(1000);
     
+    // 如果配置指定使用 Enter 键发送（如 Perplexity）
+    if (config.useEnterToSend) {
+      console.log('[AI聚合助手] 使用 Enter 键发送');
+      simulateEnter(inputElement);
+      return { success: true, message: '已填充并使用 Enter 发送' };
+    }
+    
     // 查找发送按钮
-    let sendButton = findElement(config.sendButtonSelectors);
+    let sendButton = config.sendButtonSelectors.length > 0 
+      ? findElement(config.sendButtonSelectors) 
+      : null;
     
     // 如果按钮存在但是 disabled，等待它变为可用
     if (sendButton && sendButton.disabled) {
