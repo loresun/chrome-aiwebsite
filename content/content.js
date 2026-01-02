@@ -126,20 +126,21 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     // ============================================
     
     deepseek: {
-      // DeepSeek 输入框
+      // DeepSeek 输入框 - 基于用户提供的DOM结构
       inputSelectors: [
-        'textarea#chat-input',
-        'textarea[placeholder*="输入"]',
+        'textarea._27c9245',
+        'textarea.d96f2d2a',
+        'textarea[placeholder*="DeepSeek"]',
         'textarea[placeholder*="发送"]',
-        'div[contenteditable="true"]',
         'textarea'
       ],
+      // 发送按钮 - 带上箭头图标的按钮
       sendButtonSelectors: [
-        'button[aria-label*="发送"]',
-        'button[type="submit"]',
-        'div[role="button"]'
+        'div._7436101[role="button"]',
+        'div.ds-icon-button[role="button"]:not([aria-disabled="true"])',
+        'div[role="button"]:has(svg path[d*="M8.3125"])'
       ],
-      inputMethod: 'auto'
+      inputMethod: 'value'
     },
     
     kimi: {
