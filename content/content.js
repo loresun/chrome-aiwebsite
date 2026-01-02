@@ -105,7 +105,7 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     },
     
     perplexity: {
-      // Perplexity 输入框 - 基于用户提供的最新DOM结构
+      // Perplexity 使用 Lexical 富文本编辑器
       inputSelectors: [
         '#ask-input',
         'div#ask-input[contenteditable="true"]',
@@ -115,7 +115,8 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
       ],
       // Perplexity 没有明显的发送按钮，使用 Enter 键发送
       sendButtonSelectors: [],
-      inputMethod: 'contenteditable',
+      // 使用 Lexical 编辑器专用填充方法
+      inputMethod: 'lexical',
       // 强制使用 Enter 键发送
       useEnterToSend: true
     }
@@ -346,9 +347,14 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     clearInput(element);
     await sleep(100);
     
+    // 检测是否是 Lexical 编辑器
+    const isLexical = element.dataset && element.dataset.lexicalEditor === 'true';
+    
     // 根据元素类型选择填充方法
     if (method === 'auto') {
-      if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+      if (isLexical) {
+        method = 'lexical';
+      } else if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
         method = 'value';
       } else if (element.contentEditable === 'true') {
         method = 'contenteditable';
@@ -357,10 +363,13 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
       }
     }
     
-    console.log('[AI聚合助手] 使用填充方法:', method);
+    console.log('[AI聚合助手] 使用填充方法:', method, '是否Lexical:', isLexical);
     
-    if (method === 'contenteditable') {
-      // 对于 contenteditable 元素
+    if (method === 'lexical') {
+      // Lexical 编辑器特殊处理（如 Perplexity）
+      await fillLexicalEditor(element, text);
+    } else if (method === 'contenteditable') {
+      // 对于普通 contenteditable 元素
       element.innerHTML = '';
       element.textContent = text;
       
@@ -391,6 +400,51 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     
     // 确保光标在末尾
     moveCursorToEnd(element);
+  }
+  
+  /**
+   * 填充 Lexical 编辑器
+   * Lexical 是 Facebook 开发的富文本编辑器，需要特殊处理
+   * @param {Element} element - Lexical 编辑器元素
+   * @param {string} text - 要填充的文本
+   */
+  async function fillLexicalEditor(element, text) {
+    // 确保元素聚焦
+    element.focus();
+    await sleep(50);
+    
+    // 选择所有内容
+    document.execCommand('selectAll', false, null);
+    await sleep(50);
+    
+    // 删除选中内容
+    document.execCommand('delete', false, null);
+    await sleep(50);
+    
+    // 使用 insertText 插入新内容
+    // 这是最兼容 Lexical 的方式
+    const insertEvent = new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      inputType: 'insertText',
+      data: text
+    });
+    element.dispatchEvent(insertEvent);
+    
+    // 也尝试 execCommand
+    document.execCommand('insertText', false, text);
+    
+    await sleep(100);
+    
+    // 触发各种事件确保 Lexical 更新状态
+    triggerInputEvents(element);
+    
+    // 设置 data-value 属性
+    if (element.dataset) {
+      element.dataset.value = text;
+    }
+    
+    console.log('[AI聚合助手] Lexical 编辑器填充完成');
   }
   
   /**
@@ -477,25 +531,52 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
    * @param {Element} element - 元素
    */
   function simulateEnter(element) {
-    const enterEvent = new KeyboardEvent('keydown', {
-      key: 'Enter',
-      code: 'Enter',
-      keyCode: 13,
-      which: 13,
-      bubbles: true,
-      cancelable: true
-    });
-    element.dispatchEvent(enterEvent);
+    // 确保元素聚焦
+    element.focus();
     
-    const keyUpEvent = new KeyboardEvent('keyup', {
+    // 创建 KeyboardEvent 配置
+    const keyEventInit = {
       key: 'Enter',
       code: 'Enter',
       keyCode: 13,
       which: 13,
       bubbles: true,
-      cancelable: true
-    });
+      cancelable: true,
+      composed: true
+    };
+    
+    // 发送 keydown 事件
+    const keydownEvent = new KeyboardEvent('keydown', keyEventInit);
+    element.dispatchEvent(keydownEvent);
+    
+    // 发送 keypress 事件（某些框架需要）
+    const keypressEvent = new KeyboardEvent('keypress', keyEventInit);
+    element.dispatchEvent(keypressEvent);
+    
+    // 发送 keyup 事件
+    const keyUpEvent = new KeyboardEvent('keyup', keyEventInit);
     element.dispatchEvent(keyUpEvent);
+    
+    console.log('[AI聚合助手] 已模拟 Enter 键');
+    
+    // 尝试查找并提交父级表单
+    const form = element.closest('form');
+    if (form) {
+      console.log('[AI聚合助手] 找到父级表单，尝试提交');
+      try {
+        // 先触发 submit 事件
+        const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+        form.dispatchEvent(submitEvent);
+        
+        // 如果表单有提交按钮，点击它
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn && !submitBtn.disabled) {
+          submitBtn.click();
+        }
+      } catch (e) {
+        console.log('[AI聚合助手] 表单提交失败:', e);
+      }
+    }
   }
   
   /**
