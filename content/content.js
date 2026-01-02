@@ -421,17 +421,7 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     document.execCommand('delete', false, null);
     await sleep(50);
     
-    // 使用 insertText 插入新内容
-    // 这是最兼容 Lexical 的方式
-    const insertEvent = new InputEvent('beforeinput', {
-      bubbles: true,
-      cancelable: true,
-      inputType: 'insertText',
-      data: text
-    });
-    element.dispatchEvent(insertEvent);
-    
-    // 也尝试 execCommand
+    // 使用 execCommand 插入新内容（只用一种方式，避免重复）
     document.execCommand('insertText', false, text);
     
     await sleep(100);
