@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI 多模型聚合助手",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "一键向多个AI平台（ChatGPT、Gemini、Claude、Grok、Perplexity）同时发送问题",
   "author": "AI Assistant",
   "icons": {
