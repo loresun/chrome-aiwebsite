@@ -30,9 +30,9 @@ const AI_PLATFORMS = {
   },
   grok: {
     name: 'Grok',
-    url: 'https://grok.x.ai/',
-    // Grok 可能在 x.com 下
-    alternativeUrls: ['https://x.com/i/grok']
+    url: 'https://grok.com/',
+    // 备用 URL
+    alternativeUrls: ['https://grok.x.ai/', 'https://x.com/i/grok']
   },
   perplexity: {
     name: 'Perplexity',

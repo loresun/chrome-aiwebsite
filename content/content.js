@@ -67,50 +67,59 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
     },
     
     claude: {
+      // Claude 输入框 - 基于用户提供的最新DOM结构
       inputSelectors: [
-        'div[contenteditable="true"]',
-        'div[enterkeyhint="enter"]',
-        'fieldset div[contenteditable]',
-        'textarea[placeholder*="Reply"]',
+        'div[data-testid="chat-input"]',
+        'div.tiptap.ProseMirror[contenteditable="true"]',
+        'div[enterkeyhint="enter"][contenteditable="true"]',
+        'div[aria-label="Write your prompt to Claude"]',
         'div.ProseMirror'
       ],
+      // 发送按钮 - 寻找带有上箭头SVG的按钮
       sendButtonSelectors: [
-        'button[aria-label="Send Message"]',
-        'button[aria-label="发送消息"]',
-        'fieldset button:last-child',
-        'button[type="submit"]'
+        'button[aria-label="Send message"]',
+        'button.Button_claude__c_hZy',
+        'div[data-state="closed"] button[aria-label="Send message"]',
+        'button[type="button"][aria-label*="Send"]'
       ],
       inputMethod: 'contenteditable'
     },
     
     grok: {
+      // Grok 输入框 - 基于用户提供的最新DOM结构 (grok.com)
       inputSelectors: [
-        'textarea',
-        'div[contenteditable="true"]',
-        'input[type="text"]'
-      ],
-      sendButtonSelectors: [
-        'button[type="submit"]',
-        'button[aria-label*="Send"]',
-        'button[aria-label*="发送"]'
-      ],
-      inputMethod: 'auto'
-    },
-    
-    perplexity: {
-      inputSelectors: [
-        'textarea[placeholder*="Ask"]',
-        'textarea[placeholder*="问"]',
+        'div.tiptap.ProseMirror[contenteditable="true"]',
+        'div[contenteditable="true"].ProseMirror',
+        'div[data-lexical-editor="true"]',
         'textarea',
         'div[contenteditable="true"]'
       ],
+      // 发送按钮 - 语音模式按钮旁边的提交按钮
       sendButtonSelectors: [
-        'button[aria-label="Submit"]',
+        'button[type="submit"][aria-label="提交"]',
+        'button[type="submit"][aria-label="Submit"]',
         'button[aria-label="提交"]',
-        'button[type="submit"]',
-        'button svg[data-icon="arrow-right"]'
+        'button[type="submit"]'
       ],
-      inputMethod: 'auto'
+      inputMethod: 'contenteditable'
+    },
+    
+    perplexity: {
+      // Perplexity 输入框 - 基于用户提供的最新DOM结构
+      inputSelectors: [
+        '#ask-input',
+        'div#ask-input[contenteditable="true"]',
+        'div[data-lexical-editor="true"]',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea[placeholder*="Ask"]'
+      ],
+      // 发送按钮 - 提交按钮在语音模式按钮旁边
+      sendButtonSelectors: [
+        'button[aria-label="语音模式"]',
+        'button[type="submit"][aria-label*="Submit"]',
+        'button[type="submit"]'
+      ],
+      inputMethod: 'contenteditable'
     }
   };
   
@@ -203,7 +212,7 @@ if (window.__AI_AGGREGATOR_INJECTED__) {
       return 'gemini';
     } else if (hostname.includes('claude.ai')) {
       return 'claude';
-    } else if (hostname.includes('grok.x.ai') || (hostname.includes('x.com') && window.location.pathname.includes('grok'))) {
+    } else if (hostname.includes('grok.com') || hostname.includes('grok.x.ai') || (hostname.includes('x.com') && window.location.pathname.includes('grok'))) {
       return 'grok';
     } else if (hostname.includes('perplexity.ai')) {
       return 'perplexity';
